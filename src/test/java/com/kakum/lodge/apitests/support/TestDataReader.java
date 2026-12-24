@@ -26,7 +26,7 @@ public final class TestDataReader {
       }
       return JSON.readValue(in, JSON.getTypeFactory().constructCollectionType(List.class, type));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("Could not read " + resource, e);
     }
   }
 }

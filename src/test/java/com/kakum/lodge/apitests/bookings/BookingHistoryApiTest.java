@@ -34,7 +34,8 @@ class BookingHistoryApiTest {
         book(cabinId, TestData.newKey(), TestData.guestBooking(day(8), day(11)));
     long id = created.jsonPath().getLong("id");
     Map<String, Object> change = TestData.frontDeskBooking(cabinId, day(8), day(12));
-    assertThat(given().pathParam("id", id).body(change).when().put("/api/bookings/{id}").statusCode())
+    assertThat(given().pathParam("id", id).body(change)
+            .when().put("/api/bookings/{id}").statusCode())
         .as("the change")
         .isEqualTo(200);
     assertThat(given().pathParam("id", id).when().delete("/api/bookings/{id}").statusCode())

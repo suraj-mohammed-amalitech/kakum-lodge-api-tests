@@ -69,7 +69,7 @@ public final class Api {
       }
       config.load(in);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("Could not read " + CONFIG, e);
     }
     String url = config.getProperty("api.baseUrl");
     if (url == null || url.isBlank()) {

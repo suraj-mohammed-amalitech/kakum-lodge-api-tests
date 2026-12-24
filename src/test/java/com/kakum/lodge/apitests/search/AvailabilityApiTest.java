@@ -61,12 +61,12 @@ class AvailabilityApiTest {
   @Test
   @DisplayName("leaves out a cabin booked for some of those nights")
   void leavesOutABookedCabin() {
-    // given the cabin booked from 9 to 10 January
+    // given the cabin booked from day 9 to day 10
     Response booked =
         book(cabinId, TestData.newKey(), TestData.guestBooking(day(9), day(10)));
     assertThat(booked.statusCode()).as("the booking").isEqualTo(201);
 
-    // when 8 to 11 January is searched
+    // when day 8 to day 11 is searched
     Response response = search(day(8), day(11), 2);
 
     // then

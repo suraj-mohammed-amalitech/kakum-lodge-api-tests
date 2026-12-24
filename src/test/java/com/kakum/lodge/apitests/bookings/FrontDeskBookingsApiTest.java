@@ -61,7 +61,8 @@ class FrontDeskBookingsApiTest {
       // then
       assertThat(response.statusCode()).isEqualTo(200);
       assertMatches(response, "GET", "/api/bookings");
-      assertThat(response.jsonPath().getList("id", Long.class)).containsExactlyInAnyOrder(first, second);
+      assertThat(response.jsonPath().getList("id", Long.class))
+          .containsExactlyInAnyOrder(first, second);
       assertThat(response.jsonPath().getList("cabinId", Long.class)).containsOnly(cabinId);
     }
   }
@@ -240,7 +241,8 @@ class FrontDeskBookingsApiTest {
 
       // when
       Response response =
-          given().pathParam("id", TestData.UNKNOWN_ID).body(change).when().put("/api/bookings/{id}");
+          given().pathParam("id", TestData.UNKNOWN_ID).body(change)
+              .when().put("/api/bookings/{id}");
 
       // then
       assertMatches(response, "PUT", "/api/bookings/{id}");

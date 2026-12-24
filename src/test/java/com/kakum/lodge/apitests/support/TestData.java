@@ -61,7 +61,8 @@ public final class TestData {
   }
 
   /** A front-desk booking request, two guests, for this cabin and these dates. */
-  public static Map<String, Object> frontDeskBooking(long cabinId, String checkIn, String checkOut) {
+  public static Map<String, Object> frontDeskBooking(
+      long cabinId, String checkIn, String checkOut) {
     Map<String, Object> booking = new LinkedHashMap<>();
     booking.put("cabinId", cabinId);
     booking.put("checkIn", checkIn);

@@ -115,7 +115,7 @@ public final class OpenApiContract {
       String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
       return JSON.readTree(text.replace("#/components/schemas/", "#/$defs/"));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("Could not read " + CONTRACT, e);
     }
   }
 }

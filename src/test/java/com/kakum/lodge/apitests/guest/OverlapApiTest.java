@@ -28,7 +28,7 @@ class OverlapApiTest {
   private long existing;
 
   @BeforeEach
-  void aCabinBookedFrom8To11January() {
+  void aCabinBookedFromDay8ToDay11() {
     cabinId = TestData.newCabin();
     Response booked =
         book(cabinId, TestData.newKey(), TestData.guestBooking(day(8), day(11)));
@@ -40,7 +40,7 @@ class OverlapApiTest {
   @Test
   @DisplayName("an overlapping stay is rejected with 409, whichever way it overlaps")
   void anOverlappingStayIsRejectedWith409() {
-    // given the cabin booked from 8 to 11 January, and four stays that overlap it
+    // given the cabin booked from day 8 to day 11, and four stays that overlap it
     String[][] overlaps = {
       {day(8), day(11)}, // the same dates
       {day(10), day(13)}, // starting inside
@@ -75,7 +75,7 @@ class OverlapApiTest {
   @Test
   @DisplayName("a stay starting on the day the other leaves is booked")
   void aStayStartingOnTheCheckOutDayIsBooked() {
-    // given the cabin booked from 8 to 11 January
+    // given the cabin booked from day 8 to day 11
 
     // when a stay from the 11th is booked
     Response response =
@@ -90,7 +90,7 @@ class OverlapApiTest {
   @Test
   @DisplayName("a stay ending on the day the other arrives is booked")
   void aStayEndingOnTheCheckInDayIsBooked() {
-    // given the cabin booked from 8 to 11 January
+    // given the cabin booked from day 8 to day 11
 
     // when a stay ending on the 8th is booked
     Response response =

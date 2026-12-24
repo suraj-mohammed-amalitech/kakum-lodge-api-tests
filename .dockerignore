@@ -1,0 +1,7 @@
+target/
+allure-results/
+allure-report/
+.git/
+.github/
+.idea/
+.vscode/

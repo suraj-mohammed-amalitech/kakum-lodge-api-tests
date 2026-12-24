@@ -1,0 +1,21 @@
+# Builds the API at its pinned commit, waits until it answers, then runs the tests against it.
+#   docker compose up --build --abort-on-container-exit --exit-code-from tests
+services:
+  api:
+    build:
+      context: docker
+      dockerfile: api.Dockerfile
+    healthcheck:
+      # The image has no curl; bash can open the port itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 3s
+      timeout: 2s
+      retries: 40
+
+  tests:
+    build: .
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://api:8080

@@ -129,8 +129,12 @@ class GuestBookingApiTest {
     assertInvalidFields(response, "Idempotency-Key");
   }
 
-  /** One invalid guest booking, read from {@code testdata/invalid-guest-bookings.json}. */
-  record InvalidBooking(
+  /**
+   * One guest booking case, read from {@code testdata/invalid-guest-bookings.json} or {@code
+   * testdata/valid-guest-bookings.json}: a valid booking with its dates and at most one field
+   * changed.
+   */
+  record BookingCase(
       String tcId,
       String name,
       Boolean past,
@@ -160,14 +164,19 @@ class GuestBookingApiTest {
     }
   }
 
-  static Stream<InvalidBooking> invalidBookings() {
-    return TestDataReader.fromJson("/testdata/invalid-guest-bookings.json", InvalidBooking.class)
+  static Stream<BookingCase> invalidBookings() {
+    return TestDataReader.fromJson("/testdata/invalid-guest-bookings.json", BookingCase.class)
+        .stream();
+  }
+
+  static Stream<BookingCase> validBookings() {
+    return TestDataReader.fromJson("/testdata/valid-guest-bookings.json", BookingCase.class)
         .stream();
   }
 
   @ParameterizedTest(name = "answers 400 for {0}")
   @MethodSource("invalidBookings")
-  void rejectsAnInvalidBooking(InvalidBooking invalid) {
+  void rejectsAnInvalidBooking(BookingCase invalid) {
     // given a guest booking with one value the API must refuse
     Map<String, Object> request = invalid.request();
 
@@ -181,6 +190,24 @@ class GuestBookingApiTest {
       assertThat(error.getString("fields." + invalid.expectedField()))
           .startsWith(invalid.messageStartsWith());
     }
+  }
+
+  @ParameterizedTest(name = "books {0}")
+  @MethodSource("validBookings")
+  void acceptsAValueAtTheLimit(BookingCase valid) {
+    // given a guest booking with a value exactly at a limit the API allows
+    Map<String, Object> request = valid.request();
+
+    // when
+    Response response = book(cabinId, TestData.newKey(), request);
+
+    // then it is booked, with the value as sent
+    assertThat(response.statusCode()).isEqualTo(201);
+    assertMatches(response, "POST", PATH);
+    assertThat(response.header("Location"))
+        .endsWith("/api/bookings/" + response.jsonPath().getLong("id"));
+    assertThat(response.jsonPath().getString(valid.field()))
+        .isEqualTo(String.valueOf(request.get(valid.field())));
   }
 
   @Test

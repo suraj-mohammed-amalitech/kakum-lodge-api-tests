@@ -1,0 +1,18 @@
+[
+  {
+    "tcId": "TC-API-058",
+    "name": "exactly as many guests as the cabin sleeps",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "guests",
+    "value": 4
+  },
+  {
+    "tcId": "TC-API-059",
+    "name": "a guest name of exactly 100 characters",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "guestName",
+    "length": 100
+  }
+]

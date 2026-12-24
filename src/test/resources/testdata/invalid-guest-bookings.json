@@ -42,5 +42,57 @@
     "field": "guestName",
     "length": 101,
     "expectedField": "guestName"
+  },
+  {
+    "tcId": "TC-API-053",
+    "name": "zero guests",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "guests",
+    "value": 0,
+    "expectedField": "guests"
+  },
+  {
+    "tcId": "TC-API-054",
+    "name": "a negative number of guests",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "guests",
+    "value": -1,
+    "expectedField": "guests"
+  },
+  {
+    "tcId": "TC-API-055",
+    "name": "an empty guest name",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "guestName",
+    "value": "",
+    "expectedField": "guestName"
+  },
+  {
+    "tcId": "TC-API-056",
+    "name": "check-out before check-in",
+    "checkInDay": 11,
+    "checkOutDay": 8,
+    "expectedField": "checkOut"
+  },
+  {
+    "tcId": "TC-API-057",
+    "name": "a phone over 20 digits",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "phone",
+    "value": "024412345602441234560244123456",
+    "expectedField": "phone"
+  },
+  {
+    "tcId": "TC-API-060",
+    "name": "an empty phone",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "phone",
+    "value": "",
+    "expectedField": "phone"
   }
 ]

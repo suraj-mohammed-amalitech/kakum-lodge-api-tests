@@ -9,7 +9,7 @@
 | 2.1 | 24 Dec 2026 | Renamed from `docs/test-strategy.md` to `TESTPLAN.md`. Version 1.0 was committed as `docs/test-strategy.md` in commit `0e5e4ec`, before the first test (`feafc6c`) |
 
 Written so another QA engineer can run every check without asking. Each test case has an ID
-(`TC-API-001` to `TC-API-052`), and each ID names the automated test that runs it.
+(`TC-API-001` to `TC-API-060`), and each ID names the automated test that runs it.
 
 ## 1. Introduction
 
@@ -60,7 +60,7 @@ validation errors, unknown ids, overlapping dates and repeated creates.
 
 - Every status the contract lists for every operation is returned by at least one test.
 - Retry safety (TC-API-038) and overlap rejection (TC-API-042) pass.
-- All 52 test cases pass in the pipeline, and the Allure report is published.
+- All 60 test cases pass in the pipeline, and the Allure report is published.
 
 ## 3. Test approach and technique
 
@@ -100,7 +100,7 @@ validation errors, unknown ids, overlapping dates and repeated creates.
 | POST | `/api/bookings` | Front desk | 201, 400, 404 | 015–019 |
 | PUT | `/api/bookings/{id}` | Front desk | 200, 400, 404 | 020–022 |
 | DELETE | `/api/bookings/{id}` | Front desk | 204, 404 | 023–024 |
-| POST | `/api/cabins/{cabinId}/bookings` | Guest | 201, 400, 404, 409, 422 | 025, 027–044 |
+| POST | `/api/cabins/{cabinId}/bookings` | Guest | 201, 400, 404, 409, 422 | 025, 027–044, 053–060 |
 | GET | `/api/bookings/{id}/history` | Guest, front desk | 200, 400, 404 | 045–047 |
 | GET | `/api/availability` | Guest | 200, 400 | 048–052 |
 
@@ -166,10 +166,11 @@ section 3.
 
 All rows: POST `/api/cabins/{cabinId}/bookings`, except TC-API-026.
 
-TC-API-030, 031, 032, 036 and 037 are **data-driven**: their inputs and expected field live in
-`src/test/resources/testdata/invalid-guest-bookings.json`, and one `@ParameterizedTest`
-(`rejectsAnInvalidBooking`) runs once per case. A new validation case is a new JSON entry, with
-no Java change.
+TC-API-030, 031, 032, 036, 037, 053–057 and 060 are **data-driven**: their inputs and expected field
+live in `src/test/resources/testdata/invalid-guest-bookings.json`, and one `@ParameterizedTest`
+(`rejectsAnInvalidBooking`) runs once per case. TC-API-058 and 059 test the other side of the
+same limits: values exactly at a limit, from `testdata/valid-guest-bookings.json`, must be booked
+(`acceptsAValueAtTheLimit`). A new case is a new JSON entry, with no Java change.
 
 | ID | Test scenario | Type | Precondition | Request data | Expected result | Test method |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -186,6 +187,14 @@ no Java change.
 | TC-API-035 | Cabin id that is not a number | Negative | none | cabin `abc`, G | **400**, `fields` names `cabinId` | `rejectsACabinIdThatIsNotANumber` |
 | TC-API-036 | Phone with letters | Negative | Cabin C exists | G, phone `024412abc` | **400**, `fields` names `phone` | `rejectsAnInvalidBooking` (data-driven) |
 | TC-API-037 | Guest name one character too long | Edge | Cabin C exists | G, guestName 101 × `A` (maximum 100) | **400**, `fields` names `guestName` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-053 | Zero guests | Edge | Cabin C exists | G, guests `0` (minimum 1) | **400**, `fields` names `guests` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-054 | Negative number of guests | Negative | Cabin C exists | G, guests `-1` | **400**, `fields` names `guests` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-055 | Empty guest name | Negative | Cabin C exists | G, guestName `""` | **400**, `fields` names `guestName` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-056 | Check-out before check-in | Negative | Cabin C exists | G, D11–D8 | **400**, `fields` names `checkOut` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-057 | Phone over 20 digits | Negative | Cabin C exists | G, phone of 30 digits (7–20 allowed) | **400**, `fields` names `phone` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-058 | Exactly as many guests as the cabin sleeps | Edge | C sleeps 4 | G, guests `4` | **201**, `Location` to the booking, `guests` `4` | `acceptsAValueAtTheLimit` (data-driven) |
+| TC-API-059 | Guest name of exactly 100 characters | Edge | Cabin C exists | G, guestName 100 × `A` (maximum 100) | **201**, `Location` to the booking, the name as sent | `acceptsAValueAtTheLimit` (data-driven) |
+| TC-API-060 | Empty phone | Negative | Cabin C exists | G, phone `""` | **400**, `fields` names `phone` | `rejectsAnInvalidBooking` (data-driven) |
 
 ### Retry safety: `RetrySafetyApiTest` (REQ-RTY)
 
@@ -228,7 +237,7 @@ All rows: GET `/api/availability`.
 | TC-API-051 | No dates | Negative | none | no query | **400**, `fields` names `checkIn`, `checkOut` | `requiresDates` |
 | TC-API-052 | Check-out before check-in | Negative | none | D11–D8, guests 2 | **400**, `fields` names `checkOut` | `rejectsCheckOutBeforeCheckIn` |
 
-**Totals:** 52 test cases: 16 positive, 24 negative, 12 edge. REQ-CON is checked in every one.
+**Totals:** 60 test cases: 16 positive, 29 negative, 15 edge. REQ-CON is checked in every one.
 
 ### The two key test cases, written out
 
@@ -305,7 +314,7 @@ Allure report and raw results are published as artifacts on every run, pass or f
 **Entry:** the API at the pinned commit builds and answers on its port; the contract copy matches
 that commit.
 
-**Exit:** all 52 test cases pass; every contract status is exercised; the Allure report is
+**Exit:** all 60 test cases pass; every contract status is exercised; the Allure report is
 published; any failure is logged as a defect with its TC-ID, the request and the response
 (all three are in the Allure report).
 

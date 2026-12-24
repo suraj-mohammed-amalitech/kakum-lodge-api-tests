@@ -7,17 +7,17 @@ The plan it follows is [TESTPLAN.md](../TESTPLAN.md).
 
 | | |
 | --- | --- |
-| Date | 23 December 2026 |
+| Date | 24 December 2026 |
 | API | `spring-web-c-kakum-lodge` at `e4af5b4`, built from that commit and started locally |
 | Command | `mvn clean verify -Dapi.baseUrl=...`, then `mvn allure:report` |
-| Result | **52 tests, 52 passed**, 0 failed, 0 broken, 0 skipped |
+| Result | **60 tests, 60 passed**, 0 failed, 0 broken, 0 skipped, on a fresh API |
 | Report | [sample-report/index.html](sample-report/index.html) |
 
 | Test class | Tests | Passed |
 | --- | --- | --- |
 | `CabinsApiTest` | 10 | 10 |
 | `FrontDeskBookingsApiTest` | 14 | 14 |
-| `GuestBookingApiTest` | 13 | 13 |
+| `GuestBookingApiTest` | 21 | 21 |
 | `RetrySafetyApiTest` | 4 | 4 |
 | `OverlapApiTest` | 3 | 3 |
 | `BookingHistoryApiTest` | 3 | 3 |
@@ -69,7 +69,7 @@ These are not failures: the contract says nothing either way. They are worth a d
   existing booking (`stillAcceptsAnOverlap`). This is deliberate: its contract did not change.
   Only the guest's endpoint refuses overlaps.
 - **Test data builds up.** The API keeps everything in memory and has no reset. Each run creates
-  44 cabins and deletes one, so 43 stay, with their bookings. They show up in `GET /api/cabins`
+  52 cabins and deletes one, so 51 stay, with their bookings. They show up in `GET /api/cabins`
   and in availability searches. The tests never assume a list is short, and the pipeline starts
   a fresh API each run.
 - **What the second run taught.** The Postman collection passed on a fresh run but failed on the

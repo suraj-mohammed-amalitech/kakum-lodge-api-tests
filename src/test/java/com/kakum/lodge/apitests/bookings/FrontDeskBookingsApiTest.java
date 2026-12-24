@@ -72,7 +72,7 @@ class FrontDeskBookingsApiTest {
   class GetBooking {
 
     @Test
-    @DisplayName("returns the booking's seven fields and no price")
+    @DisplayName("returns the booking's fields as booked")
     void returnsTheBooking() {
       // given a booking of this test's own
       long cabinId = TestData.newCabin();
@@ -92,7 +92,6 @@ class FrontDeskBookingsApiTest {
       assertThat(booking.getInt("guests")).isEqualTo(2);
       assertThat(booking.getString("guestName")).isEqualTo("Ama Mensah");
       assertThat(booking.getString("phone")).isEqualTo("0244123456");
-      assertThat(booking.getMap("")).doesNotContainKey("price");
     }
 
     @Test

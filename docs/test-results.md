@@ -87,6 +87,10 @@ These are not failures: the contract says nothing either way. They are worth a d
 - **Bodies are checked against the schema, never compared whole.** Seasonal pricing may add
   fields. The schemas allow extra properties, so a new field fails nothing, while a missing or
   wrongly typed one does. Each test also checks the values its scenario is about.
+- **No test asserts a field is absent unless the contract forbids it.** TC-API-013 once asserted
+  that a front-desk booking has no `price`. The contract lists `price` as optional on every
+  booking, and seasonal pricing is likely to add it, so that check would have failed a test about
+  reading a booking. It was removed.
 - **Each test makes its own cabin.** With no reset endpoint, sharing a cabin would make tests
   depend on each other's dates and on the order they run in. No test relies on seeded data.
 - **Dates are relative to the day the tests run.** Stays start a year ahead, so they never fall

@@ -12,15 +12,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kakum.lodge.apitests.support.Money;
 import com.kakum.lodge.apitests.support.TestData;
+import com.kakum.lodge.apitests.support.TestDataReader;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @Epic("Kakum Lodge API")
 @Feature("Book a cabin")
@@ -125,49 +129,58 @@ class GuestBookingApiTest {
     assertInvalidFields(response, "Idempotency-Key");
   }
 
-  @Test
-  @DisplayName("answers 400 when check-out is not after check-in")
-  void rejectsCheckOutNotAfterCheckIn() {
-    // given check-out on the check-in day
-    Map<String, Object> request = TestData.guestBooking(day(8), day(8));
+  /** One invalid guest booking, read from {@code testdata/invalid-guest-bookings.json}. */
+  record InvalidBooking(
+      String tcId,
+      String name,
+      Boolean past,
+      int checkInDay,
+      int checkOutDay,
+      String field,
+      Object value,
+      Integer length,
+      String expectedField,
+      String messageStartsWith) {
 
-    // when
-    Response response = book(cabinId, TestData.newKey(), request);
+    /** The request: a valid guest booking with this case's dates and one field changed. */
+    Map<String, Object> request() {
+      Map<String, Object> request =
+          Boolean.TRUE.equals(past)
+              ? TestData.guestBooking(pastDay(checkInDay), pastDay(checkOutDay))
+              : TestData.guestBooking(day(checkInDay), day(checkOutDay));
+      if (field != null) {
+        request.put(field, length != null ? "A".repeat(length) : value);
+      }
+      return request;
+    }
 
-    // then
-    assertMatches(response, "POST", PATH);
-    assertInvalidFields(response, "checkOut");
+    @Override
+    public String toString() {
+      return tcId + ": " + name;
+    }
   }
 
-  @Test
-  @DisplayName("answers 400 for a check-in in the past")
-  void rejectsAPastCheckIn() {
-    // given dates in 2020
-    Map<String, Object> request = TestData.guestBooking(pastDay(8), pastDay(11));
-
-    // when
-    Response response = book(cabinId, TestData.newKey(), request);
-
-    // then
-    assertMatches(response, "POST", PATH);
-    assertThat(assertInvalidFields(response, "checkIn").getString("fields.checkIn"))
-        .isEqualTo("must not be in the past");
+  static Stream<InvalidBooking> invalidBookings() {
+    return TestDataReader.fromJson("/testdata/invalid-guest-bookings.json", InvalidBooking.class)
+        .stream();
   }
 
-  @Test
-  @DisplayName("answers 400 for more guests than the cabin sleeps")
-  void rejectsTooManyGuests() {
-    // given one more guest than the cabin sleeps
-    Map<String, Object> request = TestData.guestBooking(day(8), day(11));
-    request.put("guests", TestData.SLEEPS + 1);
+  @ParameterizedTest(name = "answers 400 for {0}")
+  @MethodSource("invalidBookings")
+  void rejectsAnInvalidBooking(InvalidBooking invalid) {
+    // given a guest booking with one value the API must refuse
+    Map<String, Object> request = invalid.request();
 
     // when
     Response response = book(cabinId, TestData.newKey(), request);
 
-    // then
+    // then it is refused, naming the field at fault
     assertMatches(response, "POST", PATH);
-    assertThat(assertInvalidFields(response, "guests").getString("fields.guests"))
-        .startsWith("must be at most " + TestData.SLEEPS);
+    JsonPath error = assertInvalidFields(response, invalid.expectedField());
+    if (invalid.messageStartsWith() != null) {
+      assertThat(error.getString("fields." + invalid.expectedField()))
+          .startsWith(invalid.messageStartsWith());
+    }
   }
 
   @Test
@@ -209,35 +222,5 @@ class GuestBookingApiTest {
     // then
     assertMatches(response, "POST", PATH);
     assertInvalidFields(response, "cabinId");
-  }
-
-  @Test
-  @DisplayName("answers 400 for a phone with letters in it")
-  void rejectsAPhoneWithLetters() {
-    // given
-    Map<String, Object> request = TestData.guestBooking(day(8), day(11));
-    request.put("phone", "024412abc");
-
-    // when
-    Response response = book(cabinId, TestData.newKey(), request);
-
-    // then
-    assertMatches(response, "POST", PATH);
-    assertInvalidFields(response, "phone");
-  }
-
-  @Test
-  @DisplayName("answers 400 for a guest name over 100 characters")
-  void rejectsALongGuestName() {
-    // given a 101-character name
-    Map<String, Object> request = TestData.guestBooking(day(8), day(11));
-    request.put("guestName", "A".repeat(101));
-
-    // when
-    Response response = book(cabinId, TestData.newKey(), request);
-
-    // then
-    assertMatches(response, "POST", PATH);
-    assertInvalidFields(response, "guestName");
   }
 }

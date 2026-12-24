@@ -1,0 +1,46 @@
+[
+  {
+    "tcId": "TC-API-030",
+    "name": "check-out on the check-in day",
+    "checkInDay": 8,
+    "checkOutDay": 8,
+    "expectedField": "checkOut"
+  },
+  {
+    "tcId": "TC-API-031",
+    "name": "a check-in in the past",
+    "past": true,
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "expectedField": "checkIn",
+    "messageStartsWith": "must not be in the past"
+  },
+  {
+    "tcId": "TC-API-032",
+    "name": "one more guest than the cabin sleeps",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "guests",
+    "value": 5,
+    "expectedField": "guests",
+    "messageStartsWith": "must be at most 4"
+  },
+  {
+    "tcId": "TC-API-036",
+    "name": "a phone with letters in it",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "phone",
+    "value": "024412abc",
+    "expectedField": "phone"
+  },
+  {
+    "tcId": "TC-API-037",
+    "name": "a guest name one character over 100",
+    "checkInDay": 8,
+    "checkOutDay": 11,
+    "field": "guestName",
+    "length": 101,
+    "expectedField": "guestName"
+  }
+]

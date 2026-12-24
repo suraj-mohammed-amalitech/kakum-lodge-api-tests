@@ -81,6 +81,9 @@ validation errors, unknown ids, overlapping dates and repeated creates.
   properties, so a new field fails nothing that is not about it.
 - **Errors share one shape:** `timestamp`, `status`, `error`, `message` and `fields`, with
   `fields` naming each input at fault for a `400` (`ApiErrors`).
+- **Data-driven where cases differ only in their input.** Fixed inputs and expected results live
+  as JSON in `src/test/resources/testdata/` and feed a `@ParameterizedTest`. Values that must
+  change every run (unique names, idempotency keys, dates) are generated in code (`TestData`).
 
 ## 4. Endpoints
 
@@ -145,7 +148,7 @@ section 3.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TC-API-011 | GET `/api/bookings` | List all bookings | Positive | Booking B on C, D8–D11 | none | **200**, list contains B | `ListBookings.listsAllBookings` |
 | TC-API-012 | GET `/api/bookings?cabinId=` | List one cabin's bookings | Positive | Two bookings on C; one on another cabin | `cabinId` of C | **200**, exactly C's two bookings, all with C's `cabinId` | `ListBookings.listsOneCabinsBookings` |
-| TC-API-013 | GET `/api/bookings/{id}` | Read a booking | Positive | Booking B on C, D8–D11 | id of B | **200**, all seven fields as booked, no `price` | `GetBooking.returnsTheBooking` |
+| TC-API-013 | GET `/api/bookings/{id}` | Read a booking | Positive | Booking B on C, D8–D11 | id of B | **200**, all seven fields as booked | `GetBooking.returnsTheBooking` |
 | TC-API-014 | GET `/api/bookings/{id}` | Read an unknown booking | Negative | none | id `999999999` | **404**, error shape | `GetBooking.unknownBookingIsNotFound` |
 | TC-API-015 | POST `/api/bookings` | Make a booking | Positive | Cabin C exists | F on C, D8–D11 | **201**, `Location` ends `/api/bookings/{id}`, a GET there returns it | `MakeBooking.makesABooking` |
 | TC-API-016 | POST `/api/bookings` | Book an unknown cabin | Negative | none | F, `cabinId` `999999999` | **404**, "Cabin 999999999 not found" | `MakeBooking.unknownCabinIsNotFound` |
@@ -162,6 +165,11 @@ section 3.
 
 All rows: POST `/api/cabins/{cabinId}/bookings`, except TC-API-026.
 
+TC-API-030, 031, 032, 036 and 037 are **data-driven**: their inputs and expected field live in
+`src/test/resources/testdata/invalid-guest-bookings.json`, and one `@ParameterizedTest`
+(`rejectsAnInvalidBooking`) runs once per case. A new validation case is a new JSON entry, with
+no Java change.
+
 | ID | Test scenario | Type | Precondition | Request data | Expected result | Test method |
 | --- | --- | --- | --- | --- | --- | --- |
 | TC-API-025 | Book a free cabin | Positive | Cabin C exists | G, D8–D11, new key | **201**, `Location` ends `/api/bookings/{id}`, no `Idempotent-Replayed`, fields as sent, `price.total` `3000.00` (3 nights × 1000.00) | `booksAFreeCabin` |
@@ -169,14 +177,14 @@ All rows: POST `/api/cabins/{cabinId}/bookings`, except TC-API-026.
 | TC-API-027 | Book an unknown cabin | Negative | none | cabin `999999999`, G | **404**, "Cabin 999999999 not found" | `unknownCabinIsNotFound` |
 | TC-API-028 | No `Idempotency-Key` | Negative | Cabin C exists | G, no key header | **400**, `fields` names `Idempotency-Key` | `requiresAKey` |
 | TC-API-029 | Key one character too short | Edge | Cabin C exists | G, key `fifteen-chars-x` (15 chars; minimum 16) | **400**, `fields` names `Idempotency-Key` | `rejectsAShortKey` |
-| TC-API-030 | Check-out on the check-in day | Edge | Cabin C exists | G, D8–D8 | **400**, `fields` names `checkOut` | `rejectsCheckOutNotAfterCheckIn` |
-| TC-API-031 | Check-in in the past | Negative | Cabin C exists | G, a year ago | **400**, `fields.checkIn` "must not be in the past" | `rejectsAPastCheckIn` |
-| TC-API-032 | One guest more than the cabin sleeps | Edge | C sleeps 4 | G, guests `5` | **400**, `fields.guests` starts "must be at most 4" | `rejectsTooManyGuests` |
+| TC-API-030 | Check-out on the check-in day | Edge | Cabin C exists | G, D8–D8 | **400**, `fields` names `checkOut` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-031 | Check-in in the past | Negative | Cabin C exists | G, a year ago | **400**, `fields.checkIn` "must not be in the past" | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-032 | One guest more than the cabin sleeps | Edge | C sleeps 4 | G, guests `5` | **400**, `fields.guests` starts "must be at most 4" | `rejectsAnInvalidBooking` (data-driven) |
 | TC-API-033 | Empty body | Negative | Cabin C exists | `{}` | **400**, `fields` names `checkIn`, `checkOut`, `guests`, `guestName`, `phone` | `rejectsMissingFields` |
 | TC-API-034 | Body that is not JSON | Negative | Cabin C exists | `not json` | **400**, "Request body is missing or is not valid JSON" | `rejectsABodyThatIsNotJson` |
 | TC-API-035 | Cabin id that is not a number | Negative | none | cabin `abc`, G | **400**, `fields` names `cabinId` | `rejectsACabinIdThatIsNotANumber` |
-| TC-API-036 | Phone with letters | Negative | Cabin C exists | G, phone `024412abc` | **400**, `fields` names `phone` | `rejectsAPhoneWithLetters` |
-| TC-API-037 | Guest name one character too long | Edge | Cabin C exists | G, guestName 101 × `A` (maximum 100) | **400**, `fields` names `guestName` | `rejectsALongGuestName` |
+| TC-API-036 | Phone with letters | Negative | Cabin C exists | G, phone `024412abc` | **400**, `fields` names `phone` | `rejectsAnInvalidBooking` (data-driven) |
+| TC-API-037 | Guest name one character too long | Edge | Cabin C exists | G, guestName 101 × `A` (maximum 100) | **400**, `fields` names `guestName` | `rejectsAnInvalidBooking` (data-driven) |
 
 ### Retry safety: `RetrySafetyApiTest` (REQ-RTY)
 

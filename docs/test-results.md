@@ -72,6 +72,13 @@ These are not failures: the contract says nothing either way. They are worth a d
   44 cabins and deletes one, so 43 stay, with their bookings. They show up in `GET /api/cabins`
   and in availability searches. The tests never assume a list is short, and the pipeline starts
   a fresh API each run.
+- **What the second run taught.** The Postman collection passed on a fresh run but failed on the
+  second run in the Postman app: "Book the test cabin" answered `422` instead of `201`. The app
+  keeps collection variables between runs, and the collection made an `Idempotency-Key` only when
+  none was set, so run 2 booked a new cabin with run 1's key. The API was right to refuse it; the
+  test data was stale. The collection now makes a new key each run, when it creates its cabin.
+  The REST Assured suite never had this problem: every test creates its own cabin and its own
+  key, and dates are relative to the run date, so it passes on any server state, run after run.
 
 ## Why it is built this way
 

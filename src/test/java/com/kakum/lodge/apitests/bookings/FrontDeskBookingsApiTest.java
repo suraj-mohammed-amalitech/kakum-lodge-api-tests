@@ -8,6 +8,9 @@ import static com.kakum.lodge.apitests.support.TestData.day;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kakum.lodge.apitests.support.TestData;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import java.util.List;
@@ -16,10 +19,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@Epic("Kakum Lodge API")
+@Feature("Front-desk bookings")
 @DisplayName("Front-desk bookings: /api/bookings")
 class FrontDeskBookingsApiTest {
 
   @Nested
+  @Story("GET /api/bookings")
   @DisplayName("GET /api/bookings")
   class ListBookings {
 
@@ -61,6 +67,7 @@ class FrontDeskBookingsApiTest {
   }
 
   @Nested
+  @Story("GET /api/bookings/{id}")
   @DisplayName("GET /api/bookings/{id}")
   class GetBooking {
 
@@ -104,6 +111,7 @@ class FrontDeskBookingsApiTest {
   }
 
   @Nested
+  @Story("POST /api/bookings")
   @DisplayName("POST /api/bookings")
   class MakeBooking {
 
@@ -196,6 +204,7 @@ class FrontDeskBookingsApiTest {
   }
 
   @Nested
+  @Story("PUT /api/bookings/{id}")
   @DisplayName("PUT /api/bookings/{id}")
   class ChangeBooking {
 
@@ -261,6 +270,7 @@ class FrontDeskBookingsApiTest {
   }
 
   @Nested
+  @Story("DELETE /api/bookings/{id}")
   @DisplayName("DELETE /api/bookings/{id}")
   class CancelBooking {
 

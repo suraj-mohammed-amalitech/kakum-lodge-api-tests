@@ -1,5 +1,6 @@
 package com.kakum.lodge.apitests.support;
 
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.common.config.NumberReturnType;
@@ -9,7 +10,10 @@ import io.restassured.filter.log.LogDetail;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
-/** Where the API under test runs, and the request settings every test shares. */
+/**
+ * Where the API under test runs, and the request settings every test shares. Every request and
+ * response is attached to the Allure report.
+ */
 public final class Api {
 
   /** Used when neither {@code api.baseUrl} nor {@code API_BASE_URL} is set. */
@@ -24,6 +28,7 @@ public final class Api {
               RestAssuredConfig.config()
                   .jsonConfig(
                       JsonConfig.jsonConfig().numberReturnType(NumberReturnType.BIG_DECIMAL)))
+          .addFilter(new AllureRestAssured())
           .log(LogDetail.METHOD)
           .log(LogDetail.URI)
           .build();

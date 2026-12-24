@@ -9,12 +9,18 @@ import static com.kakum.lodge.apitests.support.TestData.day;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kakum.lodge.apitests.support.TestData;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@Epic("Kakum Lodge API")
+@Feature("Book a cabin")
+@Story("Overlapping dates")
 @DisplayName("Overlapping dates: a guest cannot book nights already taken")
 class OverlapApiTest {
 

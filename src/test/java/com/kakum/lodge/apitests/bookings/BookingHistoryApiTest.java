@@ -9,11 +9,17 @@ import static com.kakum.lodge.apitests.support.TestData.day;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kakum.lodge.apitests.support.TestData;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@Epic("Kakum Lodge API")
+@Feature("Booking history")
+@Story("GET /api/bookings/{id}/history")
 @DisplayName("Booking history: GET /api/bookings/{id}/history")
 class BookingHistoryApiTest {
 

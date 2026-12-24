@@ -9,11 +9,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kakum.lodge.apitests.support.Money;
 import com.kakum.lodge.apitests.support.TestData;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@Epic("Kakum Lodge API")
+@Feature("Availability")
+@Story("GET /api/availability")
 @DisplayName("Availability: GET /api/availability")
 class AvailabilityApiTest {
 

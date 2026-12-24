@@ -20,6 +20,10 @@
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
         <jackson.version>3.1.8</jackson.version>
         <slf4j.version>2.0.20</slf4j.version>
+        <allure.version>3.2.0</allure.version>
+        <allure-maven.version>3.2.1</allure-maven.version>
+        <!-- Allure 2 report generator: runs on the JDK, fetched from Maven Central -->
+        <allure-report.version>2.46.2</allure-report.version>
         <surefire.version>3.7.0</surefire.version>
         <compiler.version>3.16.0</compiler.version>
         <enforcer.version>3.7.0</enforcer.version>
@@ -31,6 +35,13 @@
                 <groupId>org.junit</groupId>
                 <artifactId>junit-bom</artifactId>
                 <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-bom</artifactId>
+                <version>${allure.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -72,6 +83,16 @@
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-junit-platform</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -152,6 +173,20 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire.version}</version>
+            </plugin>
+            <plugin>
+                <!-- mvn allure:report turns target/allure-results into target/allure-report -->
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-maven</artifactId>
+                <version>${allure-maven.version}</version>
+                <configuration>
+                    <reportVersion>${allure-report.version}</reportVersion>
+                    <resultsDirectory>${project.build.directory}/allure-results</resultsDirectory>
+                    <reportDirectory>${project.build.directory}/allure-report</reportDirectory>
+                    <installDirectory>${project.build.directory}/allure-install</installDirectory>
+                    <!-- one self-contained index.html, which opens from disk without a server -->
+                    <singleFile>true</singleFile>
+                </configuration>
             </plugin>
         </plugins>
     </build>

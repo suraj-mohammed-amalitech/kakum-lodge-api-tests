@@ -1,7 +1,7 @@
 # Test results and rationale
 
 What the suite found when run against the Kakum Lodge API, and why it is built the way it is.
-The plan it follows is [test-strategy.md](test-strategy.md).
+The plan it follows is [TESTPLAN.md](../TESTPLAN.md).
 
 ## The run behind the sample report
 

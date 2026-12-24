@@ -3,7 +3,7 @@
 Automated black-box tests for the Kakum Lodge booking API. They call the running API over HTTP
 and check every response against its OpenAPI contract. The API's own code is never changed.
 
-- **What is tested and why:** [docs/test-strategy.md](docs/test-strategy.md), written before the
+- **What is tested and why:** [TESTPLAN.md](TESTPLAN.md), written before the
   tests.
 - **What a run found:** [docs/test-results.md](docs/test-results.md).
 - **A sample report:** [docs/sample-report/index.html](docs/sample-report/index.html). Download

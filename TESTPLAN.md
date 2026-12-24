@@ -1,11 +1,12 @@
 # Kakum Lodge booking API: test plan
 
-> **Kakum Lodge API test plan** · Version 2.0 · **Last updated: 24 Dec 2026** · Owner: Suraj Mohammed (QA)
+> **Kakum Lodge API test plan** · Version 2.1 · **Last updated: 24 Dec 2026** · Owner: Suraj Mohammed (QA)
 
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 23 Dec 2026 | First plan, written before the tests |
 | 2.0 | 24 Dec 2026 | Test case IDs, types, preconditions and request data; requirements traced to tests |
+| 2.1 | 24 Dec 2026 | Renamed from `docs/test-strategy.md` to `TESTPLAN.md`. Version 1.0 was committed as `docs/test-strategy.md` in commit `0e5e4ec`, before the first test (`feafc6c`) |
 
 Written so another QA engineer can run every check without asking. Each test case has an ID
 (`TC-API-001` to `TC-API-052`), and each ID names the automated test that runs it.
@@ -312,7 +313,7 @@ published; any failure is logged as a defect with its TC-ID, the request and the
 
 | Deliverable | Where |
 | --- | --- |
-| This test plan | `docs/test-strategy.md` |
+| This test plan | `TESTPLAN.md` |
 | Automated suite | `src/test/java/com/kakum/lodge/apitests/` |
 | Postman collection | `postman/` |
 | Dockerfile and pipeline | `Dockerfile`, `docker/`, `docker-compose.yml`, `.github/workflows/api-tests.yml` |

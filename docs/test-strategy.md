@@ -1,197 +1,320 @@
-# API test strategy: Kakum Lodge booking API
+# Kakum Lodge booking API: test plan
 
-Written before the tests, so another QA engineer can run the same checks without asking.
+> **Kakum Lodge API test plan** · Version 2.0 · **Last updated: 24 Dec 2026** · Owner: Suraj Mohammed (QA)
 
-## What is under test
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0 | 23 Dec 2026 | First plan, written before the tests |
+| 2.0 | 24 Dec 2026 | Test case IDs, types, preconditions and request data; requirements traced to tests |
 
-The Kakum Lodge booking API from the Spring Web Fundamentals lab, at commit `e4af5b4` of
-`github.com/suraj-mohammed-amalitech/spring-web-c-kakum-lodge`. It is tested from the outside,
+Written so another QA engineer can run every check without asking. Each test case has an ID
+(`TC-API-001` to `TC-API-052`), and each ID names the automated test that runs it.
+
+## 1. Introduction
+
+Kakum Lodge rents out cabins. Its Spring Boot booking API lets the front desk manage cabins and
+bookings, and lets a guest book a cabin for a date range. Two promises matter most to the
+business:
+
+- **A repeated request never creates a duplicate booking** (retry safety).
+- **A guest can never book nights that are already taken** (overlap check).
+
+Neither was checked automatically before this suite. The last untested release double-booked a
+guest into an occupied cabin.
+
+**API under test:** `spring-web-c-kakum-lodge` at commit `e4af5b4`
+(`github.com/suraj-mohammed-amalitech/spring-web-c-kakum-lodge`). It is tested from the outside,
 over HTTP only. Its code is never changed to make a test pass.
 
-The contract is the API's own OpenAPI spec (`docs/openapi.json` at that commit). A copy is kept
-in this repo at `src/test/resources/openapi.json`, so the tests check against the contract that
-was agreed, not whatever the running API happens to describe.
+**Contract:** the API's OpenAPI spec at that commit. A copy is kept at
+`src/test/resources/openapi.json`, so the tests check what was agreed, not whatever the running
+API describes.
 
-## Endpoints in scope
+### Requirements
 
-| Method | Path | Owner | Statuses in the contract |
-| --- | --- | --- | --- |
-| GET | `/api/cabins` | Front desk | 200 |
-| GET | `/api/cabins/{id}` | Front desk | 200, 404 |
-| POST | `/api/cabins` | Front desk | 201, 400 |
-| PUT | `/api/cabins/{id}` | Front desk | 200, 400, 404 |
-| DELETE | `/api/cabins/{id}` | Front desk | 204, 404 |
-| GET | `/api/bookings` (optional `?cabinId=`) | Front desk | 200 |
-| GET | `/api/bookings/{id}` | Front desk | 200, 404 |
-| POST | `/api/bookings` | Front desk | 201, 400, 404 |
-| PUT | `/api/bookings/{id}` | Front desk | 200, 400, 404 |
-| DELETE | `/api/bookings/{id}` | Front desk | 204, 404 |
-| POST | `/api/cabins/{cabinId}/bookings` | Guest | 201, 400, 404, 409, 422 |
-| GET | `/api/bookings/{id}/history` | Guest and front desk | 200, 400, 404 |
-| GET | `/api/availability` | Guest | 200, 400 |
+| ID | Requirement | Source |
+| --- | --- | --- |
+| REQ-CAB | The front desk can list, read, create, change and delete cabins | OpenAPI: `/api/cabins` |
+| REQ-BKG | The front desk can list, read, make, change and cancel bookings | OpenAPI: `/api/bookings` |
+| REQ-GST | A guest can book a cabin and gets the booking, its price and a `Location`; invalid input is refused with `400` | OpenAPI: `/api/cabins/{cabinId}/bookings` |
+| REQ-RTY | Repeating a create with the same `Idempotency-Key` never creates a second booking | Brief: retry safety |
+| REQ-OVL | A guest booking that overlaps an existing one is refused with `409` | Brief: overlap check |
+| REQ-HIS | A booking's history lists what happened to it, in order | OpenAPI: `/api/bookings/{id}/history` |
+| REQ-AVL | A guest can search for cabins free for given dates and party size | OpenAPI: `/api/availability` |
+| REQ-CON | Every response matches the contract: status, headers and body shape; new fields break nothing | Brief: seasonal pricing note |
 
-All 13 operations in the spec are covered: GET, POST, PUT and DELETE.
+## 2. Scope and objectives
 
-## Tools
+**In scope:** all 13 operations in the contract (GET, POST, PUT and DELETE), their happy paths,
+validation errors, unknown ids, overlapping dates and repeated creates.
 
-| Tool | Used for |
-| --- | --- |
-| Postman | Exploring the API by hand and sanity-checking each endpoint: `postman/kakum-lodge.postman_collection.json` |
-| REST Assured 7 + JUnit 6 (Jupiter) | The automated suite that runs in the pipeline |
-| AssertJ | Readable assertions on lists and values |
-| networknt json-schema-validator | Checks every response body against the schema the OpenAPI spec gives for that operation and status |
-| Allure | The report the manager reads after each run |
-| Docker + docker compose | Starts the API and runs the suite against it in containers |
-| GitHub Actions | Runs everything on every push, and publishes the report and results |
+**Out of scope:**
 
-## How every response is checked
+- **Load and performance.** No test measures response times or behaviour under load.
+- **Security.** The API has no logins, so there is nothing to test for authentication.
+- **Restarts.** Data is in memory; what happens across a restart is not tested.
+- **The API's unit tests and UI.** They belong to the API's repo; this suite only tests over HTTP.
 
-Each test asserts four things, not only the status code:
+**Objectives, and when testing is done:**
 
-1. **Status code**, and that the status is one the contract lists for that operation. A status
-   the spec does not document fails the test.
-2. **Headers**: `Content-Type: application/json` on every body; `Location` on every `201`,
-   pointing at the new resource; `Idempotent-Replayed: true` only on a replayed guest booking.
-3. **Body against the contract**: the body is validated against the schema the spec gives for
-   that operation and status (`OpenApiContract.assertMatches`). This catches wrong types,
-   wrong shapes and wrong error bodies.
-4. **The values that matter**: the fields the scenario is about, such as the booking's dates,
-   its price, or which field an error names.
+- Every status the contract lists for every operation is returned by at least one test.
+- Retry safety (TC-API-038) and overlap rejection (TC-API-042) pass.
+- All 52 test cases pass in the pipeline, and the Allure report is published.
 
-Tests never compare the whole raw payload. Seasonal pricing may add fields to responses; the
-schemas allow extra properties, so a new field fails nothing that is not about it.
+## 3. Test approach and technique
 
-Every error is checked for the shared error shape: `timestamp`, `status`, `error`, `message` and
-`fields`, with `fields` naming each input at fault for a `400`.
+- **Positive, negative and edge cases** for every endpoint. Edges are the limits: check-out on
+  the check-in day, a key one character too short, one guest more than the cabin sleeps,
+  back-to-back stays.
+- **Black-box, automated in REST Assured**, each test written as given / when / then.
+- **Every response is checked in four ways, not only the status code:**
+  1. **Status code**, and that it is one the contract lists for that operation. A status the
+     spec does not document fails the test.
+  2. **Headers:** `Content-Type: application/json` on every body; `Location` on every `201`,
+     pointing at the new resource; `Idempotent-Replayed: true` only on a replayed guest booking.
+  3. **Body against the contract:** validated against the schema the spec gives for that
+     operation and status (`OpenApiContract.assertMatches`). Wrong types, wrong shapes and
+     wrong error bodies fail.
+  4. **The values that matter:** the fields the scenario is about, such as the dates, the price,
+     or which field an error names.
+- **Never the whole raw payload.** Seasonal pricing may add fields. The schemas allow extra
+  properties, so a new field fails nothing that is not about it.
+- **Errors share one shape:** `timestamp`, `status`, `error`, `message` and `fields`, with
+  `fields` naming each input at fault for a `400` (`ApiErrors`).
 
-## Test data
+## 4. Endpoints
 
-The API keeps its data in memory and has no reset endpoint. So that tests do not depend on each
+| Method | Path | User | Statuses in the contract | Test cases |
+| --- | --- | --- | --- | --- |
+| GET | `/api/cabins` | Front desk | 200 | 001 |
+| GET | `/api/cabins/{id}` | Front desk | 200, 404 | 002–003 |
+| POST | `/api/cabins` | Front desk | 201, 400 | 004–005 |
+| PUT | `/api/cabins/{id}` | Front desk | 200, 400, 404 | 006–008 |
+| DELETE | `/api/cabins/{id}` | Front desk | 204, 404 | 009–010 |
+| GET | `/api/bookings` (optional `?cabinId=`) | Front desk | 200 | 011–012 |
+| GET | `/api/bookings/{id}` | Front desk | 200, 404 | 013–014, 026 |
+| POST | `/api/bookings` | Front desk | 201, 400, 404 | 015–019 |
+| PUT | `/api/bookings/{id}` | Front desk | 200, 400, 404 | 020–022 |
+| DELETE | `/api/bookings/{id}` | Front desk | 204, 404 | 023–024 |
+| POST | `/api/cabins/{cabinId}/bookings` | Guest | 201, 400, 404, 409, 422 | 025, 027–044 |
+| GET | `/api/bookings/{id}/history` | Guest, front desk | 200, 400, 404 | 045–047 |
+| GET | `/api/availability` | Guest | 200, 400 | 048–052 |
+
+## 5. Test data and preconditions
+
+The API keeps its data in memory and has no reset endpoint. So that tests never depend on each
 other or on the order they run in:
 
-- **Each test that books creates its own cabin first** (`POST /api/cabins`). No two tests book
-  the same cabin, so their dates can never collide.
-- **Each guest booking uses a new `Idempotency-Key`** (a random UUID), unless reusing one is the
-  point of the test.
-- **No test relies on the seeded cabins or bookings.** Even the read-only tests use a cabin they
-  made, so the suite passes whatever data the API starts with.
-- **Dates are relative to the day the tests run.** Every stay starts a year or more ahead
-  (`TestData.day(n)`), so it is always in the future and the tests never go stale.
-  A test cabin's nightly rate is `1000.00`, so three nights cost `3000.00`.
+- **Unless a row says otherwise**, the API is running, every request sends
+  `Content-Type: application/json`, and the test first creates **its own cabin C**
+  (`POST /api/cabins`: sleeps `4`, nightly rate `1000.00`). No two tests book the same cabin.
+- **No test relies on the seeded cabins or bookings.**
+- **Dates are relative to the run date.** `D8` means 8 days after one year from today, so stays
+  are always in the future and never go stale. `D8–D11` is three nights, costing `3000.00`.
+- **A guest booking** (`G`) is `{checkIn, checkOut, guests: 2, guestName: "Kofi Boateng",
+  phone: "+233 24 412 3456"}` with a new `Idempotency-Key` (a random UUID), unless reusing a key
+  is the point of the test.
+- **A front-desk booking** (`F`) is `{cabinId, checkIn, checkOut, guests: 2,
+  guestName: "Ama Mensah", phone: "0244123456"}`.
+- **Unknown id:** `999999999`, an id the API never hands out.
 
-## Scenarios
+## 6. Test cases
 
-### Cabins (`CabinsApiTest`)
+Type is **Positive** (valid input, the happy path), **Negative** (invalid input must be refused)
+or **Edge** (values at the limits). Every expected result also includes the contract check in
+section 3.
 
-| Scenario | Expected |
+### Cabins: `CabinsApiTest` (REQ-CAB)
+
+| ID | Endpoint | Test scenario | Type | Precondition | Request data | Expected result | Test method |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-API-001 | GET `/api/cabins` | List cabins | Positive | Cabin C exists | none | **200**, list contains C | `ListCabins.listsTheCabins` |
+| TC-API-002 | GET `/api/cabins/{id}` | Read a cabin | Positive | Cabin C exists | id of C | **200**, C's id, name, sleeps `4`, rate `1000.00` | `GetCabin.returnsTheCabin` |
+| TC-API-003 | GET `/api/cabins/{id}` | Read an unknown cabin | Negative | none | id `999999999` | **404**, error shape, "Cabin 999999999 not found" | `GetCabin.unknownCabinIsNotFound` |
+| TC-API-004 | POST `/api/cabins` | Create a cabin | Positive | none | unique name, sleeps 4, rate 1000.00 | **201**, `Location` ends `/api/cabins/{id}`, a GET there returns it | `CreateCabin.createsACabin` |
+| TC-API-005 | POST `/api/cabins` | Create with invalid fields | Negative | none | name `" "`, sleeps `0`, no rate | **400**, `fields` names `name`, `sleeps`, `nightlyRate` | `CreateCabin.rejectsInvalidInput` |
+| TC-API-006 | PUT `/api/cabins/{id}` | Change a cabin | Positive | Cabin C exists | "Renamed cabin", sleeps 3, rate 1100.00 | **200** with new values; a later GET shows them | `ChangeCabin.changesACabin` |
+| TC-API-007 | PUT `/api/cabins/{id}` | Change an unknown cabin | Negative | none | id `999999999`, valid body | **404**, error shape | `ChangeCabin.unknownCabinIsNotFound` |
+| TC-API-008 | PUT `/api/cabins/{id}` | Change with invalid values | Negative | Cabin C exists | name `""`, sleeps `0`, rate `-1` | **400** naming all three; C unchanged (sleeps still 4) | `ChangeCabin.rejectsInvalidValues` |
+| TC-API-009 | DELETE `/api/cabins/{id}` | Delete a cabin | Positive | Cabin C exists | id of C | **204**, no body; a later GET is **404** | `DeleteCabin.deletesACabin` |
+| TC-API-010 | DELETE `/api/cabins/{id}` | Delete an unknown cabin | Negative | none | id `999999999` | **404**, error shape | `DeleteCabin.unknownCabinIsNotFound` |
+
+### Front-desk bookings: `FrontDeskBookingsApiTest` (REQ-BKG)
+
+| ID | Endpoint | Test scenario | Type | Precondition | Request data | Expected result | Test method |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-API-011 | GET `/api/bookings` | List all bookings | Positive | Booking B on C, D8–D11 | none | **200**, list contains B | `ListBookings.listsAllBookings` |
+| TC-API-012 | GET `/api/bookings?cabinId=` | List one cabin's bookings | Positive | Two bookings on C; one on another cabin | `cabinId` of C | **200**, exactly C's two bookings, all with C's `cabinId` | `ListBookings.listsOneCabinsBookings` |
+| TC-API-013 | GET `/api/bookings/{id}` | Read a booking | Positive | Booking B on C, D8–D11 | id of B | **200**, all seven fields as booked, no `price` | `GetBooking.returnsTheBooking` |
+| TC-API-014 | GET `/api/bookings/{id}` | Read an unknown booking | Negative | none | id `999999999` | **404**, error shape | `GetBooking.unknownBookingIsNotFound` |
+| TC-API-015 | POST `/api/bookings` | Make a booking | Positive | Cabin C exists | F on C, D8–D11 | **201**, `Location` ends `/api/bookings/{id}`, a GET there returns it | `MakeBooking.makesABooking` |
+| TC-API-016 | POST `/api/bookings` | Book an unknown cabin | Negative | none | F, `cabinId` `999999999` | **404**, "Cabin 999999999 not found" | `MakeBooking.unknownCabinIsNotFound` |
+| TC-API-017 | POST `/api/bookings` | Check-out on the check-in day | Edge | Cabin C exists | F on C, D8–D8 | **400**, "Check-out must be after check-in" | `MakeBooking.rejectsCheckOutNotAfterCheckIn` |
+| TC-API-018 | POST `/api/bookings` | Missing fields, guests 0 | Negative | Cabin C exists | `{cabinId, guests: 0}` only | **400**, `fields` names `checkIn`, `checkOut`, `guests`, `guestName`, `phone` | `MakeBooking.rejectsMissingFields` |
+| TC-API-019 | POST `/api/bookings` | Front desk books overlapping dates | Edge | Booking on C, D8–D11 | F on C, D9–D12 | **201**; C has 2 bookings. The front desk's contract allows it; only guests are refused | `MakeBooking.stillAcceptsAnOverlap` |
+| TC-API-020 | PUT `/api/bookings/{id}` | Change a booking | Positive | Booking B on C, D8–D11 | F on C, D9–D13, guests 3 | **200** with new dates and guests; a later GET shows them | `ChangeBooking.changesABooking` |
+| TC-API-021 | PUT `/api/bookings/{id}` | Change an unknown booking | Negative | none | id `999999999`, valid F | **404**, error shape | `ChangeBooking.unknownBookingIsNotFound` |
+| TC-API-022 | PUT `/api/bookings/{id}` | Change with invalid values | Negative | Booking B on C | F with guests `0`, guestName `""` | **400** naming both; B unchanged (guests still 2) | `ChangeBooking.rejectsInvalidValues` |
+| TC-API-023 | DELETE `/api/bookings/{id}` | Cancel a booking | Positive | Booking B on C | id of B | **204**, no body; a later GET is **404** | `CancelBooking.cancelsABooking` |
+| TC-API-024 | DELETE `/api/bookings/{id}` | Cancel an unknown booking | Negative | none | id `999999999` | **404**, error shape | `CancelBooking.unknownBookingIsNotFound` |
+
+### Guest booking: `GuestBookingApiTest` (REQ-GST)
+
+All rows: POST `/api/cabins/{cabinId}/bookings`, except TC-API-026.
+
+| ID | Test scenario | Type | Precondition | Request data | Expected result | Test method |
+| --- | --- | --- | --- | --- | --- | --- |
+| TC-API-025 | Book a free cabin | Positive | Cabin C exists | G, D8–D11, new key | **201**, `Location` ends `/api/bookings/{id}`, no `Idempotent-Replayed`, fields as sent, `price.total` `3000.00` (3 nights × 1000.00) | `booksAFreeCabin` |
+| TC-API-026 | Fetch the `Location` (GET `/api/bookings/{id}`) | Positive | Guest booking made on C | GET the `Location` | **200**, same booking, `price.total` `3000.00` | `theLocationReturnsTheBooking` |
+| TC-API-027 | Book an unknown cabin | Negative | none | cabin `999999999`, G | **404**, "Cabin 999999999 not found" | `unknownCabinIsNotFound` |
+| TC-API-028 | No `Idempotency-Key` | Negative | Cabin C exists | G, no key header | **400**, `fields` names `Idempotency-Key` | `requiresAKey` |
+| TC-API-029 | Key one character too short | Edge | Cabin C exists | G, key `fifteen-chars-x` (15 chars; minimum 16) | **400**, `fields` names `Idempotency-Key` | `rejectsAShortKey` |
+| TC-API-030 | Check-out on the check-in day | Edge | Cabin C exists | G, D8–D8 | **400**, `fields` names `checkOut` | `rejectsCheckOutNotAfterCheckIn` |
+| TC-API-031 | Check-in in the past | Negative | Cabin C exists | G, a year ago | **400**, `fields.checkIn` "must not be in the past" | `rejectsAPastCheckIn` |
+| TC-API-032 | One guest more than the cabin sleeps | Edge | C sleeps 4 | G, guests `5` | **400**, `fields.guests` starts "must be at most 4" | `rejectsTooManyGuests` |
+| TC-API-033 | Empty body | Negative | Cabin C exists | `{}` | **400**, `fields` names `checkIn`, `checkOut`, `guests`, `guestName`, `phone` | `rejectsMissingFields` |
+| TC-API-034 | Body that is not JSON | Negative | Cabin C exists | `not json` | **400**, "Request body is missing or is not valid JSON" | `rejectsABodyThatIsNotJson` |
+| TC-API-035 | Cabin id that is not a number | Negative | none | cabin `abc`, G | **400**, `fields` names `cabinId` | `rejectsACabinIdThatIsNotANumber` |
+| TC-API-036 | Phone with letters | Negative | Cabin C exists | G, phone `024412abc` | **400**, `fields` names `phone` | `rejectsAPhoneWithLetters` |
+| TC-API-037 | Guest name one character too long | Edge | Cabin C exists | G, guestName 101 × `A` (maximum 100) | **400**, `fields` names `guestName` | `rejectsALongGuestName` |
+
+### Retry safety: `RetrySafetyApiTest` (REQ-RTY)
+
+All rows: POST `/api/cabins/{cabinId}/bookings`.
+
+| ID | Test scenario | Type | Precondition | Request data | Expected result | Test method |
+| --- | --- | --- | --- | --- | --- | --- |
+| **TC-API-038** | **Repeat a create with the same key** | Edge | Cabin C, no bookings | G, D8–D11, key K, sent twice | Both **201** with the same `Location` and body; only the second has `Idempotent-Replayed: true`; C has **exactly one** booking; its history has one `CREATED` | `aRepeatedCreateReturnsTheSameBookingAndCreatesNoDuplicate` |
+| TC-API-039 | Ten copies sent at the same moment | Edge | Cabin C, no bookings | G, D8–D11, key K, 10 parallel requests | All **201** with the same booking id; exactly one answer is not a replay; C has one booking | `concurrentCopiesMakeOneBooking` |
+| TC-API-040 | Same key, different body | Negative | Booking made with key K | G, D20–D22, key K | **422**, message names `Idempotency-Key`; C still has one booking | `theSameKeyWithADifferentBodyIsRefused` |
+| TC-API-041 | Same key after a refused attempt | Edge | Cabin C, no bookings | G with guests 5 and key K (refused **400**), then guests 2 with key K | **201**, not a replay; C has one booking | `aRefusalDoesNotUseUpTheKey` |
+
+### Overlapping dates: `OverlapApiTest` (REQ-OVL)
+
+All rows: POST `/api/cabins/{cabinId}/bookings`. Precondition for every row: C is booked D8–D11.
+
+| ID | Test scenario | Type | Request data | Expected result | Test method |
+| --- | --- | --- | --- | --- | --- |
+| **TC-API-042** | **Book nights already taken** | Negative | G with a new key, four stays: D8–D11 (same), D10–D13 (starts inside), D6–D9 (ends inside), D7–D12 (covers it) | Each **409**, error shape, message names the cabin; C still has **only** the first booking | `anOverlappingStayIsRejectedWith409` |
+| TC-API-043 | Start on the day the other leaves | Edge | G, D11–D13 | **201**; C has 2 bookings | `aStayStartingOnTheCheckOutDayIsBooked` |
+| TC-API-044 | End on the day the other arrives | Edge | G, D5–D8 | **201**; C has 2 bookings | `aStayEndingOnTheCheckInDayIsBooked` |
+
+### History: `BookingHistoryApiTest` (REQ-HIS)
+
+| ID | Endpoint | Test scenario | Type | Precondition | Request data | Expected result | Test method |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-API-045 | GET `/api/bookings/{id}/history` | History of a booking | Positive | Guest booking D8–D11, changed to D8–D12 at the front desk, then cancelled | id of the booking | **200**, events `CREATED`, `CHANGED`, `CANCELLED` in order, each with a time; still readable after cancelling | `recordsEachChangeInOrder` |
+| TC-API-046 | GET `/api/bookings/{id}/history` | Unknown booking | Negative | none | id `999999999` | **404**, "Booking 999999999 not found" | `unknownBookingIsNotFound` |
+| TC-API-047 | GET `/api/bookings/{id}/history` | Id that is not a number | Negative | none | id `abc` | **400**, `fields` names `id` | `rejectsAnIdThatIsNotANumber` |
+
+### Availability: `AvailabilityApiTest` (REQ-AVL)
+
+All rows: GET `/api/availability`.
+
+| ID | Test scenario | Type | Precondition | Request data | Expected result | Test method |
+| --- | --- | --- | --- | --- | --- | --- |
+| TC-API-048 | A free cabin is listed | Positive | Cabin C, free | D8–D11, guests 2 | **200**, C listed with sleeps 4 and `price.total` `3000.00` | `listsAFreeCabinWithItsPrice` |
+| TC-API-049 | A booked cabin is left out | Positive | C booked D9–D10 | D8–D11, guests 2 | **200**, C not listed | `leavesOutABookedCabin` |
+| TC-API-050 | A cabin too small is left out | Edge | C sleeps 4 | D8–D11, guests 5 | **200**, C not listed; every cabin listed sleeps at least 5 | `leavesOutACabinTooSmall` |
+| TC-API-051 | No dates | Negative | none | no query | **400**, `fields` names `checkIn`, `checkOut` | `requiresDates` |
+| TC-API-052 | Check-out before check-in | Negative | none | D11–D8, guests 2 | **400**, `fields` names `checkOut` | `rejectsCheckOutBeforeCheckIn` |
+
+**Totals:** 52 test cases: 16 positive, 24 negative, 12 edge. REQ-CON is checked in every one.
+
+### The two key test cases, written out
+
+**TC-API-038: a repeated create never makes a duplicate booking**
+
+| Field | Value |
 | --- | --- |
-| List cabins | `200`, a list including a cabin the test just created |
-| Get a cabin | `200`, its id, name, sleeps and nightly rate |
-| Get an unknown cabin | `404`, error shape, message "Cabin {id} not found" |
-| Create a cabin | `201`, `Location` ending `/api/cabins/{id}`, and a `GET` there returns it |
-| Create with a blank name, `sleeps` 0 and no rate | `400`, `fields` names `name`, `sleeps` and `nightlyRate` |
-| Change a cabin | `200` with the new values, and a `GET` shows them |
-| Change an unknown cabin / with invalid values | `404` / `400` with `fields` |
-| Delete a cabin | `204` with no body, then `GET` gives `404` |
-| Delete an unknown cabin | `404` |
+| Requirement | REQ-RTY: repeating a create with the same `Idempotency-Key` never creates a second booking |
+| Type | Edge |
+| Automated test | `RetrySafetyApiTest.aRepeatedCreateReturnsTheSameBookingAndCreatesNoDuplicate` |
+| Preconditions | API running; cabin C created by the test, with no bookings |
+| Steps | 1. POST G (D8–D11) to `/api/cabins/{C}/bookings` with key K. 2. Send the identical request again with key K. 3. GET `/api/bookings?cabinId={C}`. 4. GET `/api/bookings/{id}/history` |
+| Expected result | Both POSTs **201** with the same `Location` and the same body. Only the second carries `Idempotent-Replayed: true`. Step 3 lists exactly one booking. Step 4 has exactly one `CREATED` event |
+| Actual result / status | Recorded in the Allure report each run: Pass or Fail |
 
-### Front-desk bookings (`FrontDeskBookingsApiTest`)
+**TC-API-042: an overlapping booking is rejected**
 
-| Scenario | Expected |
+| Field | Value |
 | --- | --- |
-| List all bookings | `200`, a list of bookings matching the contract |
-| List one cabin's bookings | `200`, only that cabin's bookings |
-| Get a booking | `200`, all seven fields, and no `price` (the front desk agrees none) |
-| Get an unknown booking | `404`, error shape |
-| Make a booking | `201`, `Location` ending `/api/bookings/{id}` |
-| Book an unknown cabin | `404` |
-| Check-out not after check-in | `400` |
-| Missing fields, `guests` 0 | `400`, `fields` names `checkIn` and `guests` |
-| Change a booking / an unknown one / with invalid values | `200` / `404` / `400` |
-| Cancel a booking, then fetch it | `204`, then `404` |
-| Cancel an unknown booking | `404` |
-| Book dates that overlap an existing booking | `201`: the front desk may still double-book; its contract did not change |
+| Requirement | REQ-OVL: a guest booking that overlaps an existing one is refused with `409` |
+| Type | Negative |
+| Automated test | `OverlapApiTest.anOverlappingStayIsRejectedWith409` |
+| Preconditions | API running; cabin C created by the test and booked D8–D11 |
+| Steps | 1. POST G to `/api/cabins/{C}/bookings` with a new key for each of: D8–D11, D10–D13, D6–D9, D7–D12. 2. GET `/api/bookings?cabinId={C}` |
+| Expected result | Each POST **409** with the error shape and a message naming the cabin. Step 2 lists only the original booking |
+| Actual result / status | Recorded in the Allure report each run: Pass or Fail |
 
-### Guest booking: book a cabin (`GuestBookingApiTest`)
+## 7. Environment and tools
 
-| Scenario | Expected |
-| --- | --- |
-| Book a free cabin | `201`, `Location` ending `/api/bookings/{id}`, no `Idempotent-Replayed` header, the booking's fields, and `price.total` `3000.00` for three nights |
-| Fetch the `Location` | `200`, the same booking with its price |
-| Unknown cabin | `404`, message "Cabin {id} not found" |
-| No `Idempotency-Key` | `400`, `fields` names `Idempotency-Key` |
-| A key shorter than 16 characters | `400`, `fields` names `Idempotency-Key` |
-| Check-out on or before check-in | `400`, `fields` names `checkOut` |
-| Check-in in the past | `400`, `fields` names `checkIn` |
-| More guests than the cabin sleeps | `400`, `fields` names `guests` |
-| Missing fields | `400`, `fields` names each one |
-| A body that is not JSON | `400`, error shape |
-| A cabin id that is not a number | `400`, `fields` names `cabinId` |
-| A phone with letters, or a guest name over 100 characters | `400`, `fields` names it |
+| Tool | Version | Used for |
+| --- | --- | --- |
+| Postman | n/a | Exploring the API by hand and sanity-checking each endpoint: `postman/kakum-lodge.postman_collection.json` |
+| Java (Temurin) | 21 | Runs the suite |
+| Maven | 3.9 | Builds and runs the suite; every dependency version pinned in `pom.xml` |
+| REST Assured | 7.0.1 | Sends the requests and reads the responses |
+| JUnit (Jupiter) | 6.1.3 | Runs the tests |
+| AssertJ | 3.27.7 | Readable assertions |
+| networknt json-schema-validator | 3.0.9 | Checks bodies against the OpenAPI schemas |
+| Allure | 3.2.0 (report 2.46.2) | The report the manager reads after each run |
+| Docker + Docker Compose | n/a | Starts the API and runs the suite in containers |
+| GitHub Actions | n/a | Runs everything on every push and publishes the report |
 
-### Retry safety (`RetrySafetyApiTest`)
+**Environments:**
 
-**The test that proves a create is safe under retry is
-`RetrySafetyApiTest.aRepeatedCreateReturnsTheSameBookingAndCreatesNoDuplicate`.** It sends the
-same request with the same key twice and checks:
+- **Local:** an API you started yourself on `http://localhost:8080`.
+- **Pipeline:** Docker Compose builds the API from commit `e4af5b4`, waits until it answers, then
+  runs the suite in a second container against `http://api:8080`.
 
-- both answers are `201` with the same `Location` and the same booking;
-- the second carries `Idempotent-Replayed: true` and the first does not;
-- the cabin has exactly one booking afterwards (`GET /api/bookings?cabinId=`);
-- the booking's history has exactly one `CREATED` event.
+The base URL comes from `-Dapi.baseUrl`, else the `API_BASE_URL` environment variable, else
+`http://localhost:8080`. It is never written into a test.
 
-| Other retry scenarios | Expected |
-| --- | --- |
-| Ten copies of one request sent at the same moment | All `201` with the same booking id; exactly one booking |
-| The same key with a different body | `422`, error shape; still one booking |
-| The same key after a refused (`400`) attempt | The corrected request is booked (`201`): a refusal does not use up the key |
-
-### Overlapping dates (`OverlapApiTest`)
-
-**The test that proves an overlapping booking is rejected is
-`OverlapApiTest.anOverlappingStayIsRejectedWith409`.** It books a cabin from `day(8)` to
-`day(11)` (three nights, a year from the run date), then tries each kind of overlap with a new
-key: the same dates, starting inside, ending inside, and covering the whole stay. Each gets `409` with the error shape and a message naming the cabin,
-and the cabin still has exactly one booking.
-
-| Other overlap scenarios | Expected |
-| --- | --- |
-| A stay starting on the day the other leaves | `201`: back-to-back stays are allowed |
-| A stay ending on the day the other arrives | `201` |
-
-### History (`BookingHistoryApiTest`)
-
-| Scenario | Expected |
-| --- | --- |
-| Book, change at the front desk, cancel | `200`, events `CREATED`, `CHANGED`, `CANCELLED` in order, still readable after the cancellation |
-| Unknown booking | `404` |
-| Id that is not a number | `400`, `fields` names `id` |
-
-### Availability (`AvailabilityApiTest`)
-
-| Scenario | Expected |
-| --- | --- |
-| A free cabin | Listed, with the price of the stay |
-| A cabin booked for those nights | Not listed |
-| A cabin too small for the party | Not listed |
-| No dates | `400`, `fields` names `checkIn` and `checkOut` |
-| Check-out before check-in | `400`, `fields` names `checkOut` |
-
-## How to run
+## 8. How to run
 
 Locally, against an API already running on port 8080:
 
 ```bash
 mvn test -Dapi.baseUrl=http://localhost:8080
+mvn allure:report        # report in target/allure-report/index.html
 ```
 
-In the pipeline, `docker compose` builds the API from its pinned commit, waits until it answers,
-then runs the suite in a second container. A failing test fails the build. The Allure report and
-the raw results are published as artifacts on every run, pass or fail.
+Everything in Docker, as the pipeline does:
 
-## Out of scope
+```bash
+docker compose up --build --abort-on-container-exit --exit-code-from tests
+```
 
-- **Load and performance.** No test measures response times or behaviour under load.
-- **Security.** The API has no logins, so there is nothing to test for authentication.
-- **Restarts.** Data is in memory; what happens across a restart is not tested.
-- **The API's unit tests.** They live in the API's repo; this suite only tests from outside.
+In GitHub Actions this runs on every push and pull request. A failing test fails the build. The
+Allure report and raw results are published as artifacts on every run, pass or fail.
+
+## 9. Entry and exit criteria
+
+**Entry:** the API at the pinned commit builds and answers on its port; the contract copy matches
+that commit.
+
+**Exit:** all 52 test cases pass; every contract status is exercised; the Allure report is
+published; any failure is logged as a defect with its TC-ID, the request and the response
+(all three are in the Allure report).
+
+## 10. Deliverables
+
+| Deliverable | Where |
+| --- | --- |
+| This test plan | `docs/test-strategy.md` |
+| Automated suite | `src/test/java/com/kakum/lodge/apitests/` |
+| Postman collection | `postman/` |
+| Dockerfile and pipeline | `Dockerfile`, `docker/`, `docker-compose.yml`, `.github/workflows/api-tests.yml` |
+| Allure report | Each pipeline run's `allure-report` artifact; a sample in `docs/sample-report/` |
+| Results and rationale | `docs/test-results.md` |
+
+## 11. Risks
+
+| Risk | How it is handled |
+| --- | --- |
+| Data builds up: no reset endpoint | Each test makes its own cabin; no test assumes a list is short; the pipeline starts a fresh API each run |
+| Dates go stale | All dates are relative to the run date |
+| The API's own spec drifts from what was agreed | The contract is a pinned copy, not fetched from the running API |
+| New response fields (seasonal pricing) | Schemas allow extra properties; no test compares a whole payload |
+| Retry races only show under load | TC-API-039 sends ten copies at the same moment |

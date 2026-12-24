@@ -80,6 +80,13 @@ These are not failures: the contract says nothing either way. They are worth a d
   The REST Assured suite never had this problem: every test creates its own cabin and its own
   key, and dates are relative to the run date, so it passes on any server state, run after run.
 
+- **The pipeline fails the build when a test fails.** To prove it, `CabinsApiTest.createsACabin`
+  was broken on purpose on the branch `prove-pipeline-gates` (expecting `200` instead of `201`).
+  The run went red, and the Allure report and raw results were still published, showing the
+  failure: [red run 51554688204](https://github.com/suraj-mohammed-amalitech/kakum-lodge-api-tests/actions/runs/51554688204).
+  `main` was never changed and stays green.
+
+  
 ## Why it is built this way
 
 - **The contract is a copy, not fetched from the running API.** The tests check what was agreed
@@ -104,3 +111,4 @@ These are not failures: the contract says nothing either way. They are worth a d
 - **Allure 2, as one HTML file.** Allure 2's generator runs on the JDK, so the pipeline needs no
   Node. A single self-contained file opens straight from a downloaded artifact. A multi-file
   report needs a web server.
+

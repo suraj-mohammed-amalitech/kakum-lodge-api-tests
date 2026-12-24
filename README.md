@@ -36,7 +36,9 @@ mvn test -Dapi.baseUrl=http://localhost:8080
 ```
 
 The base URL comes from `-Dapi.baseUrl`, else the `API_BASE_URL` environment variable, else
-`http://localhost:8080`.
+`api.baseUrl` in [src/test/resources/config/dev.properties](src/test/resources/config/dev.properties)
+(`http://localhost:8080`). Another environment needs only its own `config/<env>.properties`, run
+with `-Denv=<env>`.
 
 Then build the report:
 

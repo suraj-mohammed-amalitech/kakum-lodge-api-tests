@@ -269,7 +269,9 @@ All rows: GET `/api/availability`.
   runs the suite in a second container against `http://api:8080`.
 
 The base URL comes from `-Dapi.baseUrl`, else the `API_BASE_URL` environment variable, else
-`http://localhost:8080`. It is never written into a test.
+`api.baseUrl` in `src/test/resources/config/dev.properties` (`http://localhost:8080`). It is
+never written into the code. Another environment needs only its own `config/<env>.properties`,
+run with `-Denv=<env>`.
 
 ## 8. How to run
 

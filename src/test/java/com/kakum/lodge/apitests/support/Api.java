@@ -9,6 +9,10 @@ import io.restassured.config.RestAssuredConfig;
 import io.restassured.filter.log.LogDetail;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.Properties;
 
 /**
  * Where the API under test runs, and the request settings every test shares. Every request and
@@ -16,8 +20,9 @@ import io.restassured.specification.RequestSpecification;
  */
 public final class Api {
 
-  /** Used when neither {@code api.baseUrl} nor {@code API_BASE_URL} is set. */
-  static final String DEFAULT_BASE_URL = "http://localhost:8080";
+  /** The config file read when neither {@code api.baseUrl} nor {@code API_BASE_URL} is set. */
+  private static final String CONFIG =
+      "/config/" + System.getProperty("env", "dev") + ".properties";
 
   private static final RequestSpecification SPEC =
       new RequestSpecBuilder()
@@ -41,7 +46,8 @@ public final class Api {
 
   /**
    * The base URL: the {@code api.baseUrl} system property, else the {@code API_BASE_URL}
-   * environment variable, else {@value #DEFAULT_BASE_URL}.
+   * environment variable, else {@code api.baseUrl} in {@code config/<env>.properties} ({@code env}
+   * defaults to {@code dev}).
    */
   public static String baseUrl() {
     String fromProperty = System.getProperty("api.baseUrl");
@@ -52,7 +58,24 @@ public final class Api {
     if (fromEnvironment != null && !fromEnvironment.isBlank()) {
       return fromEnvironment;
     }
-    return DEFAULT_BASE_URL;
+    return fromConfigFile();
+  }
+
+  private static String fromConfigFile() {
+    Properties config = new Properties();
+    try (InputStream in = Api.class.getResourceAsStream(CONFIG)) {
+      if (in == null) {
+        throw new IllegalStateException(CONFIG + " is not on the test classpath");
+      }
+      config.load(in);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    String url = config.getProperty("api.baseUrl");
+    if (url == null || url.isBlank()) {
+      throw new IllegalStateException("api.baseUrl is not set in " + CONFIG);
+    }
+    return url;
   }
 
   /** Starts a request against the API: JSON in, JSON out, decimals read as BigDecimal. */

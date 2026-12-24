@@ -33,7 +33,6 @@ import tools.jackson.databind.node.ObjectNode;
 public final class OpenApiContract {
 
   private static final String CONTRACT = "/openapi.json";
-  private static final String DIALECT = "https://json-schema.org/draft/2020-12/schema";
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final JsonNode SPEC = load();
   private static final SchemaRegistry SCHEMAS =
@@ -101,7 +100,7 @@ public final class OpenApiContract {
   /** The schema for one response, with the contract's component schemas as {@code $defs}. */
   private static Schema schemaFor(JsonNode responseSchema) {
     ObjectNode root = JSON.createObjectNode();
-    root.put("$schema", DIALECT);
+    root.put("$schema", SpecificationVersion.DRAFT_2020_12.getDialectId());
     root.set("$defs", SPEC.path("components").path("schemas"));
     root.setAll((ObjectNode) responseSchema.deepCopy());
     return SCHEMAS.getSchema(root);

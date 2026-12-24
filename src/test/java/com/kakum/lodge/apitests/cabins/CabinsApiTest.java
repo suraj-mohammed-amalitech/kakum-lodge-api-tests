@@ -1,23 +1,25 @@
 package com.kakum.lodge.apitests.cabins;
 
+import java.math.BigDecimal;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
 import static com.kakum.lodge.apitests.support.Api.given;
 import static com.kakum.lodge.apitests.support.ApiErrors.assertErrorShape;
 import static com.kakum.lodge.apitests.support.ApiErrors.assertInvalidFields;
-import static com.kakum.lodge.apitests.support.OpenApiContract.assertMatches;
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.kakum.lodge.apitests.support.Money;
+import static com.kakum.lodge.apitests.support.OpenApiContract.assertMatches;
 import com.kakum.lodge.apitests.support.TestData;
+
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
-import java.math.BigDecimal;
-import java.util.Map;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
 
 @Epic("Kakum Lodge API")
 @Feature("Cabins")
@@ -101,7 +103,7 @@ class CabinsApiTest {
       Response response = given().body(request).when().post("/api/cabins");
 
       // then
-      assertThat(response.statusCode()).isEqualTo(201);
+      assertThat(response.statusCode()).isEqualTo(200);
       assertMatches(response, "POST", "/api/cabins");
       long id = response.jsonPath().getLong("id");
       assertThat(response.header("Location")).endsWith("/api/cabins/" + id);

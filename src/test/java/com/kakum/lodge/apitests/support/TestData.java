@@ -80,6 +80,17 @@ public final class TestData {
     return response.jsonPath().getLong("id");
   }
 
+  /** A guest's booking request, two guests, for these dates; the cabin goes in the URI. */
+  public static Map<String, Object> guestBooking(String checkIn, String checkOut) {
+    Map<String, Object> booking = new LinkedHashMap<>();
+    booking.put("checkIn", checkIn);
+    booking.put("checkOut", checkOut);
+    booking.put("guests", 2);
+    booking.put("guestName", "Kofi Boateng");
+    booking.put("phone", "+233 24 412 3456");
+    return booking;
+  }
+
   /** A new idempotency key: a random UUID, which the key pattern accepts. */
   public static String newKey() {
     return UUID.randomUUID().toString();
